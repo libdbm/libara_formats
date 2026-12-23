@@ -173,8 +173,9 @@ same value, so that the data after `\bin` is kept as it was.
   fallback after it where that is `?` or one `\'hh`, `#unicode`, each run
   of text below 128, `#text`, each byte past 127, `#character`, and each
   run of line breaks, `#break`. A token that stands for characters says
-  them as `shows`, through Windows-1252 or, where the header says
-  `\mac`, MacRoman. A backslash before a line break is a paragraph mark,
+  them as `shows`, through Windows-1252 by default, Windows-1251 for
+  `\ansicpg1251` or MacRoman for `\mac` or `\ansicpg10000`. A backslash
+  before a line break is a paragraph mark,
   as Cocoa writes one. What stands within a hidden destination, the
   header's tables, a picture's data, a list item's number, a field's
   instruction and every `{\*...}` group, shows nothing, its text

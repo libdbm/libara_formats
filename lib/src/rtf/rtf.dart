@@ -66,13 +66,26 @@ bool _signed(Sequence<int> form) {
 /// How far into the text the header is looked for the code page.
 const _header = 1024;
 
-/// The code page [document]'s header sets: MacRoman where it says `\mac` or
-/// `\ansicpg10000`, and Windows-1252 otherwise.
+/// The header selects Windows-1251 or MacRoman, defaulting to Windows-1252.
 Page _page(Layered<int> document) {
   final start = String.fromCharCodes(document.items.slice(0, _header).items);
-  return RegExp(r'\\mac(?![a-z])|\\ansicpg10000(?!\d)').hasMatch(start)
-      ? Page.mac
-      : Page.windows;
+  // A literal escaped backslash in the body cannot set the code page.
+  final scan = scanner(Page.windows);
+  var at = 1;
+  while (at < start.length) {
+    final (end, name, attributes, _) = scan(start, at);
+    if (name == 'mac') return Page.mac;
+    if (name == 'ansicpg') {
+      return switch (attributes['value']?.toString()) {
+        '1251' => Page.cyrillic,
+        '10000' => Page.mac,
+        _ => Page.windows,
+      };
+    }
+    if (name == '{' || name == prose || name == '#symbol') break;
+    at = end;
+  }
+  return Page.windows;
 }
 
 final class _Grammar implements Grammar<int> {
