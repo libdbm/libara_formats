@@ -192,6 +192,46 @@ void main() {
       }
     });
 
+    test(
+      r'Windows-1251 bytes and escapes where the header says \ansicpg1251',
+      () {
+        for (final (byte, shows) in [
+          (0x80, 'Ђ'),
+          (0x88, '€'),
+          (0x98, '�'),
+          (0xA8, 'Ё'),
+          (0xB9, '№'),
+          (0xC0, 'А'),
+          (0xFF, 'я'),
+        ]) {
+          const header = r'{\rtf1\ansi\ansicpg1251 ';
+          final hex = byte.toRadixString(16);
+          expect(
+            scanned('$header${String.fromCharCode(byte)}}')[4].$2,
+            shows,
+            reason: hex,
+          );
+          expect(scanned("$header\\'$hex}")[4].$2, shows, reason: hex);
+        }
+      },
+    );
+
+    test('Windows-1251 leaves Unicode and its fallback intact', () {
+      const source =
+          r"{\rtf1\ansi\ansicpg1251\uc1 \'cf\'f0\u1080\'e8\'e2\'e5\'f2!}";
+      final document = read(source);
+      expect(projected(document).content, 'Привет!');
+      expect(string(document.items), source);
+      expect(scanned(r"{\rtf1\ansicpg12510 \'cf}")[3].$2, 'Ï');
+    });
+
+    test('an escaped backslash in the text cannot select a code page', () {
+      expect(
+        projected(read(r"{\rtf1 \'cf\\ansicpg1251}")).content,
+        r'Ï\ansicpg1251',
+      );
+    });
+
     test('and of MacRoman where the header says \\mac', () {
       for (final (byte, shows) in [(0x80, 'Ä'), (0xA5, '•'), (0xD5, '’')]) {
         final hex = byte.toRadixString(16);
